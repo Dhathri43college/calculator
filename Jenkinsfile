@@ -48,7 +48,7 @@ pipeline {
                 ]) {
                     bat '''
                         mvn sonar:sonar ^
-                        -Dsonar.projectKey=calculator ^
+                        -Dsonar.projectKey=Simple-Calculator ^
                         -Dsonar.host.url=http://localhost:9000 ^
                         -Dsonar.token=%SONAR_TOKEN%
                     '''
