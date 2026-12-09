@@ -157,12 +157,12 @@ stage('Push to Docker Hub') {
     }
 
     post {
-        success {
-            echo 'Build and SonarQube analysis completed!'
-        }
-        failure {
-            echo 'Pipeline failed. Check Console Output.'
-        }
+    success {
+        echo 'Build, testing and Docker deployment completed successfully!'
     }
+    failure {
+        echo 'Pipeline failed. Check Console Output.'
+    }
+}
 
 }
