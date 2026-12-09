@@ -22,47 +22,44 @@ pipeline {
             }
         }
 
-        // Stage 2: Maven validation
-        stage('Static Verification') {
-            steps {
-                echo 'Checking Maven project...'
-                bat 'mvn validate'
-            }
-        }
-
-        // Stage 3: Compile and run tests
+        // Stage 2: Compile, validate and run tests
         stage('Compilation & Automated Testing') {
             steps {
-                echo 'Compiling and running automated tests...'
-                bat 'mvn clean package'
+                echo 'Compiling project and running automated tests...'
+
+                bat 'mvn -B -ntp clean package'
             }
+
             post {
                 always {
                     echo 'Publishing JUnit test reports...'
+
                     junit allowEmptyResults: true,
                           testResults: '**/target/surefire-reports/*.xml'
                 }
             }
         }
 
-        // Stage 4: Build Docker image
+        // Stage 3: Build Docker image
         stage('Docker Image Build') {
             steps {
                 echo 'Building Docker image...'
+
                 bat 'docker build -t %DOCKER_REPO%:%BUILD_NUMBER% .'
             }
         }
 
-        // Stage 5: Tag Docker image
+        // Stage 4: Tag Docker image
         stage('Docker Image Tag') {
             steps {
                 echo 'Tagging Docker image...'
+
                 bat 'docker tag %DOCKER_REPO%:%BUILD_NUMBER% %DOCKER_REPO%:latest'
             }
         }
 
-        // Stage 6: Verify Docker Hub credentials
-        stage('Docker Hub Credential Verification') {
+        // Stage 5: Authenticate and push images
+        stage('Docker Hub Authentication & Push') {
             steps {
                 withCredentials([
                     usernamePassword(
@@ -71,9 +68,11 @@ pipeline {
                         passwordVariable: 'DOCKER_PASSWORD'
                     )
                 ]) {
+
                     bat '''
                         @echo off
-                        echo Verifying Docker Hub authentication...
+
+                        echo Logging in to Docker Hub...
 
                         powershell.exe -NoLogo -NoProfile -NonInteractive -ExecutionPolicy Bypass -Command "$env:DOCKER_PASSWORD | docker login --username $env:DOCKER_USERNAME --password-stdin; exit $LASTEXITCODE"
 
@@ -83,35 +82,6 @@ pipeline {
                         )
 
                         echo Docker Hub authentication successful!
-
-                        docker logout
-                        exit /b 0
-                    '''
-                }
-            }
-        }
-
-        // Stage 7: Push images to Docker Hub
-        stage('Push to Docker Hub') {
-            steps {
-                withCredentials([
-                    usernamePassword(
-                        credentialsId: 'dockerhub-credentials',
-                        usernameVariable: 'DOCKER_USERNAME',
-                        passwordVariable: 'DOCKER_PASSWORD'
-                    )
-                ]) {
-                    bat '''
-                        @echo off
-
-                        echo Logging in to Docker Hub...
-
-                        powershell.exe -NoLogo -NoProfile -NonInteractive -ExecutionPolicy Bypass -Command "$env:DOCKER_PASSWORD | docker login --username $env:DOCKER_USERNAME --password-stdin; exit $LASTEXITCODE"
-
-                        if errorlevel 1 (
-                            echo Docker Hub login failed!
-                            exit /b 1
-                        )
 
                         echo.
                         echo Pushing build-number image...
@@ -139,6 +109,7 @@ pipeline {
                         echo Both Docker images pushed successfully!
 
                         docker logout
+
                         exit /b 0
                     '''
                 }
